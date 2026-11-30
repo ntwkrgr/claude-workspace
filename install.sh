@@ -77,6 +77,6 @@ if [[ "${1:-}" == "--pull" ]]; then
   [[ "$branch" != main ]] && parts="${parts:+$parts, }on ${branch:-detached HEAD}, not main"
 
   # Prints the warning line for Claude to relay, only when at least one part is present
-  [[ -n "$parts" ]] && echo "warning: claude-workspace on this Mac is out of sync with GitHub ($parts). Tell the user this at the start of your first reply, and that ~/Developer/claude-workspace needs a commit/push or pull."
+  [[ -n "$parts" ]] && echo "warning: claude-workspace on this machine is out of sync with GitHub ($parts). Tell the user this at the start of your first reply, and that ~/Developer/claude-workspace needs a commit/push or pull."
 fi
 exit 0
