@@ -115,7 +115,7 @@
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "high",
-      "autoCompactWindow": 600000
+      "autoCompactWindow": "auto"
     }
   },
   "askUserQuestionTimeout": "never",
