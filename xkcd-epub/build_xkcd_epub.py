@@ -14,7 +14,7 @@ from PIL import Image
 CACHE = Path("xkcd-cache")
 OUT = Path.home() / "Downloads" / "xkcd-epub"
 MAX_W = 1300                      # downscale images wider than this
-LIMIT = 190 * 1024 * 1024         # max bytes per EPUB file
+LIMIT = 48_000_000                # max bytes per EPUB file (under the 50 MB Kindle limit)
 HEADERS = {"User-Agent": "xkcd-epub-builder/1.0 (personal use)"}
 CSS = ("body{font-family:serif;text-align:center}h2{margin:.3em 0}"
        ".date{color:#555;margin:0 0 .8em}img{max-width:100%}.alt{font-style:italic;margin-top:.8em}")
