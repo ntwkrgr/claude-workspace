@@ -42,6 +42,15 @@
             "command": "bash ~/.claude/hooks/block-env-edits.sh"
           }
         ]
+      },
+      {
+        "matcher": "TaskUpdate",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/plugins/marketplaces/superpowers-extended-cc-marketplace/hooks/examples/post-task-complete-revalidate.sh"
+          }
+        ]
       }
     ],
     "PostToolUse": [
