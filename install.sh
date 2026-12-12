@@ -14,13 +14,28 @@ if [[ "$owner" == */claude-code/settings.json && "$owner" != "$repo/claude-code/
   exit 1
 fi
 
+# Keeps the git status at the end from locking the index, which can stop another run from restoring its edits
+export GIT_OPTIONAL_LOCKS=0
+
 # Fast-forwards to the remote, carrying uncommitted edits over; does nothing on conflicting edits, divergence, or no network
 if [[ "${1:-}" == "--pull" ]] && git -C "$repo" -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=5 fetch -q >/dev/null 2>&1; then
-  # Snapshots uncommitted edits to tracked files as a commit, without changing files or the stash list; empty when there are none
-  edits="$(git -C "$repo" stash create 2>/dev/null)"
-  # Test-merges the snapshot onto the upstream without changing files, then fast-forwards only if there are no conflicts
-  if [[ -z "$edits" ]] || git -C "$repo" merge-tree --write-tree --merge-base=HEAD @{u} "$edits" >/dev/null 2>&1; then
-    git -C "$repo" merge -q --ff-only --autostash @{u} >/dev/null 2>&1
+  # Clears a sync lock older than 1 minute (left by a killed run), then takes the lock, retrying for about 2 seconds
+  lock="$(git -C "$repo" rev-parse --absolute-git-dir)/install-sync.lock"
+  find "$lock" -maxdepth 0 -mmin +1 -delete 2>/dev/null
+  tries=0
+  until mkdir "$lock" 2>/dev/null || (( ++tries > 20 )); do sleep 0.1; done
+
+  # Syncs only while holding the lock, so overlapping runs can't disturb each other's edits
+  if (( tries <= 20 )); then
+    # Pins the upstream commit, so a fetch by another run can't change it between the test merge and the real one
+    upstream="$(git -C "$repo" rev-parse -q --verify @{u} 2>/dev/null)"
+    # Snapshots uncommitted edits to tracked files as a commit, without changing files or the stash list; empty when there are none
+    # Then test-merges the snapshot onto the upstream, and fast-forwards only if both steps succeed
+    if edits="$(git -C "$repo" stash create 2>/dev/null)" &&
+      { [[ -z "$edits" ]] || git -C "$repo" merge-tree --write-tree --merge-base=HEAD "$upstream" "$edits" >/dev/null 2>&1; }; then
+      git -C "$repo" merge -q --ff-only --autostash "$upstream" >/dev/null 2>&1
+    fi
+    rmdir "$lock" 2>/dev/null
   fi
 fi
 
