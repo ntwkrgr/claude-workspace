@@ -28,7 +28,7 @@
 
 In `install.sh`, the `--pull` step keeps its `git pull --ff-only`. Only when that fails, `carry_edits` runs:
 
-1. Stop unless HEAD is an ancestor of the upstream and there are uncommitted edits. `git stash create` snapshots them without changing files or adding a stash entry.
+1. Stop if HEAD already equals the upstream, isn't an ancestor of it, or there are no uncommitted edits. `git stash create` snapshots the edits without changing files or adding a stash entry.
 2. Merge the snapshot onto the upstream with `git merge-tree`, which changes no files. Stop on conflict.
 3. Stage the edits, then move the index and files straight from the snapshot to the merged result with `git read-tree -m -u`.
 4. Move HEAD to the upstream with `git update-ref`, only if HEAD hasn't changed since step 1.
@@ -37,6 +37,6 @@ Files go directly from edited to merged, so edits never leave them. If overlappi
 
 `git merge --autostash` was tried first and dropped: it briefly removes the edits, and overlapping session starts could leave them in the stash. A lock narrowed that but couldn't cover git commands outside the script.
 
-Accepted limits: a commit, a killed run or another finished sync during the roughly 0.2 seconds this takes can leave GitHub's changes showing as local edits, included in that commit, or in conflict. The local edit survives in each case, and git or the warning shows what is left.
+Accepted limits: a commit, a killed run or another finished sync during the roughly 0.2 seconds this takes can leave GitHub's changes showing as local edits, included in that commit, or in conflict. The local edit survives in each case, and git or the warning shows what is left. Only the working-file version of an edit is carried; a different staged version is dropped. A blocked sync can leave edits staged.
 
 Diverged branches and no upstream change nothing, as today. Offline, edits can still be carried onto GitHub changes that were fetched earlier. `git merge-tree --merge-base` needs git 2.40; on older versions a clone with overlapping edits is left alone.

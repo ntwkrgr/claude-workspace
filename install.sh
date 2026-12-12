@@ -17,15 +17,15 @@ fi
 # Fast-forwards past uncommitted edits that merge cleanly. Files go straight from edited to merged, so edits never leave them
 carry_edits() {
   local head upstream edits merged
-  # Stops unless HEAD is an ancestor of its upstream (no unpushed commits)
+  # Stops unless HEAD is behind its upstream: not already equal to it, and with no unpushed commits
   head="$(git -C "$repo" rev-parse HEAD)" && upstream="$(git -C "$repo" rev-parse @{u})" &&
-    git -C "$repo" merge-base --is-ancestor "$head" "$upstream" &&
+    [[ "$head" != "$upstream" ]] && git -C "$repo" merge-base --is-ancestor "$head" "$upstream" &&
     # Snapshots uncommitted edits to tracked files as a commit, without changing files or the stash list; stops if there are none
     edits="$(git -C "$repo" stash create)" && [[ -n "$edits" ]] &&
     # Merges the snapshot onto the upstream without changing files; stops on conflict
     merged="$(git -C "$repo" merge-tree --write-tree --merge-base="$head" "$upstream" "$edits")" || return
   # Stages the edits, moves the index and files from the snapshot to the merged result, then moves HEAD unless it has changed
-  git -C "$repo" add -u && git -C "$repo" read-tree -m -u "$edits" "$merged" && git -C "$repo" update-ref HEAD "$upstream" "$head"
+  git -C "$repo" add -u && git -C "$repo" read-tree -m -u "$edits" "$merged" && git -C "$repo" update-ref -m "install.sh: carry edits" HEAD "$upstream" "$head"
 }
 
 # Fast-forwards to the remote, carrying uncommitted edits over if they block it; does nothing on conflicting edits or divergence
