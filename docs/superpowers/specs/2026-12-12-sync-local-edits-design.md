@@ -37,4 +37,6 @@ Files go directly from edited to merged, so edits never leave them. If overlappi
 
 `git merge --autostash` was tried first and dropped: it briefly removes the edits, and overlapping session starts could leave them in the stash. A lock narrowed that but couldn't cover git commands outside the script.
 
-Diverged branches, no upstream and no network change nothing, as today. `git merge-tree --merge-base` needs git 2.40; on older versions a clone with overlapping edits is left alone.
+Accepted limits: a commit, a killed run or another finished sync during the roughly 0.2 seconds this takes can leave GitHub's changes showing as local edits, included in that commit, or in conflict. The local edit survives in each case, and git or the warning shows what is left.
+
+Diverged branches and no upstream change nothing, as today. Offline, edits can still be carried onto GitHub changes that were fetched earlier. `git merge-tree --merge-base` needs git 2.40; on older versions a clone with overlapping edits is left alone.
