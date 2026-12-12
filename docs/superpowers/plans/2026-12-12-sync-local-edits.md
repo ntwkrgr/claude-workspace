@@ -4,7 +4,7 @@
 
 **Goal:** `install.sh --pull` fast-forwards past uncommitted edits whenever they merge cleanly with GitHub.
 
-**Architecture:** Replace the single `git pull --ff-only` with fetch, a test merge that touches no files, then `git merge --ff-only --autostash`. The warning block at the end of the script is unchanged and reports whatever is left.
+**Architecture:** Keep `git pull --ff-only`. When it fails, a `carry_edits` function test-merges the edits, then moves files straight to the merged result. The warning block at the end of the script is unchanged and reports whatever is left.
 
 **Tech Stack:** bash 3.2, git (2.40+ for syncing past local edits).
 
@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - bash 3.2 compatible; `exit 0` stays the last line; the sync step prints nothing.
-- Keep `http.lowSpeedLimit=1000` and `http.lowSpeedTime=5` on the fetch.
+- Keep `http.lowSpeedLimit=1000` and `http.lowSpeedTime=5` on the pull.
 - Never leave conflict markers, a lost edit, or a stash entry.
 
 **User decisions (already made):**
@@ -47,20 +47,18 @@
 - [ ] `clean`: 0 behind, no `out of sync`.
 - [ ] `no-upstream` with an edit: edit kept, no `fatal`.
 - [ ] `no-pull-flag`: still behind, edit kept.
+- [ ] `overlap` (60 rounds of 3 overlapping runs plus constant outside `git status`): edit always in the file; one more run leaves 0 behind and only the edit differing from HEAD.
 - [ ] Every case exits 0, leaves no stash entry and no `<<<<<<<` in `claude-code/settings.json`.
 - [ ] README describes the new behavior.
 
-**Verify:** `bash $SCRATCH/sync-local-edits-test.sh` → 8 × `PASS`, exit 0.
+**Verify:** `bash $SCRATCH/sync-local-edits-test.sh` → 9 × `PASS`, exit 0.
 
 **Steps:**
 
 - [ ] **Step 1: Write the failing test.** Per case, use a fresh temp dir with a bare remote and clones `a` (pushes the GitHub change) and `b` (under test), seeded from the repo's working files. Run `HOME=$T/home $T/b/install.sh [--pull]`. Never touch the real `~/.claude`. Print `PASS <name>` or `FAIL <name>: <output>`; exit 1 on any FAIL.
 - [ ] **Step 2: Run it.** Expected: `FAIL duplicate` and `FAIL separate`; the rest pass.
-- [ ] **Step 3: Replace the `git pull` line** with the spec's Design steps 1–4, commenting what each step does:
-  - fetch quietly with the low-speed limits
-  - `edits="$(git -C "$repo" stash create 2>/dev/null)"`
-  - when `$edits` is empty or `git merge-tree --write-tree --merge-base=HEAD @{u} "$edits"` succeeds, run `git merge -q --ff-only --autostash @{u}`
-- [ ] **Step 4: Run the test.** Expected: 8 × `PASS`, exit 0.
+- [ ] **Step 3: Add `carry_edits`** per the spec's Design steps 1–4, and run it when the `git pull --ff-only` line fails.
+- [ ] **Step 4: Run the test.** Expected: 9 × `PASS`, exit 0.
 - [ ] **Step 5: In README "Staying in sync", replace** "It does nothing if you have local changes or the branches diverge, so commit and push changes from wherever you make them." with:
 
   `Uncommitted edits are carried over, and any already on GitHub drop out. It changes nothing if your edits conflict with GitHub or the branches diverge. It never commits or pushes, so do that from wherever you make changes.`
