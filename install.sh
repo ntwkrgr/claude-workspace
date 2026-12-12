@@ -14,9 +14,23 @@ if [[ "$owner" == */claude-code/settings.json && "$owner" != "$repo/claude-code/
   exit 1
 fi
 
-# Fast-forwards to the remote; does nothing on local changes, divergence, or no network
+# Fast-forwards past uncommitted edits that merge cleanly. Files go straight from edited to merged, so edits never leave them
+carry_edits() {
+  local head upstream edits merged
+  # Stops unless HEAD is behind its upstream: not already equal to it, and with no unpushed commits
+  head="$(git -C "$repo" rev-parse HEAD)" && upstream="$(git -C "$repo" rev-parse @{u})" &&
+    [[ "$head" != "$upstream" ]] && git -C "$repo" merge-base --is-ancestor "$head" "$upstream" &&
+    # Snapshots uncommitted edits to tracked files as a commit, without changing files or the stash list; stops if there are none
+    edits="$(git -C "$repo" stash create)" && [[ -n "$edits" ]] &&
+    # Merges the snapshot onto the upstream without changing files; stops on conflict
+    merged="$(git -C "$repo" merge-tree --write-tree --merge-base="$head" "$upstream" "$edits")" || return
+  # Stages the edits, moves the index and files from the snapshot to the merged result, then moves HEAD unless it has changed
+  git -C "$repo" add -u && git -C "$repo" read-tree -m -u "$edits" "$merged" && git -C "$repo" update-ref -m "install.sh: carry edits" HEAD "$upstream" "$head"
+}
+
+# Fast-forwards to the remote, carrying uncommitted edits over if they block it; does nothing on conflicting edits or divergence
 if [[ "${1:-}" == "--pull" ]]; then
-  git -C "$repo" -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=5 pull --ff-only -q >/dev/null 2>&1
+  git -C "$repo" -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=5 pull --ff-only -q >/dev/null 2>&1 || carry_edits >/dev/null 2>&1
 fi
 
 # Symlinks $2 to $1, first moving anything else already at $2 into the backup folder
