@@ -14,9 +14,14 @@ if [[ "$owner" == */claude-code/settings.json && "$owner" != "$repo/claude-code/
   exit 1
 fi
 
-# Fast-forwards to the remote; does nothing on local changes, divergence, or no network
-if [[ "${1:-}" == "--pull" ]]; then
-  git -C "$repo" -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=5 pull --ff-only -q >/dev/null 2>&1
+# Fast-forwards to the remote, carrying uncommitted edits over; does nothing on conflicting edits, divergence, or no network
+if [[ "${1:-}" == "--pull" ]] && git -C "$repo" -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=5 fetch -q >/dev/null 2>&1; then
+  # Snapshots uncommitted edits to tracked files as a commit, without changing files or the stash list; empty when there are none
+  edits="$(git -C "$repo" stash create 2>/dev/null)"
+  # Test-merges the snapshot onto the upstream without changing files, then fast-forwards only if there are no conflicts
+  if [[ -z "$edits" ]] || git -C "$repo" merge-tree --write-tree --merge-base=HEAD @{u} "$edits" >/dev/null 2>&1; then
+    git -C "$repo" merge -q --ff-only --autostash @{u} >/dev/null 2>&1
+  fi
 fi
 
 # Symlinks $2 to $1, first moving anything else already at $2 into the backup folder
