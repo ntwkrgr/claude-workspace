@@ -9,6 +9,7 @@
 - For visual changes, have each task capture and read its own screenshot of the state it changes. Don't defer the check to a final task.
 - Send anything a final check notices to the reviewer, even when no acceptance criterion covers it.
 - Never run more than one simulator at a time. If one is already running, skip simulator tests and say so.
+- When working on Apple apps, always use the newest device type with the newest OS version available. If another simulator becomes outdated, delete it.
 
 ## Asking Questions
 - Whenever you need to ask me a question (scope, clarification, choosing between options), use the AskUserQuestion tool so I get selectable cards instead of a plain-text question. One question per call.
