@@ -116,6 +116,15 @@
     "opus": {
       "effortLevel": "high",
       "autoCompactWindow": "auto"
+    },
+    "sonnet": {
+      "effortLevel": "high"
+    },
+    "haiku": {
+      "effortLevel": "high"
+    },
+    "fable": {
+      "effortLevel": "medium"
     }
   },
   "askUserQuestionTimeout": "never",
