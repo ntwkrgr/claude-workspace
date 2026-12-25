@@ -113,7 +113,7 @@
   },
   "outputStyle": "Concise",
   "modelSettings": {
-    "claude-opus-5-6": {
+    "opus": {
       "effortLevel": "high",
       "autoCompactWindow": "auto"
     }
