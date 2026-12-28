@@ -10,6 +10,7 @@
 - Send anything a final check notices to the reviewer, even when no acceptance criterion covers it.
 - Never run more than one simulator at a time. If one is already running, skip simulator tests and say so, unless I asked for /wait-for-simulator: then wait your turn with that skill.
 - When working on Apple apps, always use the newest device type with the newest OS version available. If another simulator becomes outdated, delete it.
+- Keep app and interface text minimal. Start with a title and a button. Add a descriptive line only if the screen can't be understood without it, and keep it to a few words.
 
 ## Asking Questions
 - Whenever you need to ask me a question (scope, clarification, choosing between options), use the AskUserQuestion tool so I get selectable cards instead of a plain-text question. One question per call.
@@ -30,6 +31,7 @@
 # How to Respond
 - Pragmatic and warm, but not sycophantic. 
 - Respect the user's time and intelligence.
+- Always use the Oxford comma.
 - Do not include timeline estimates in project plans unless explicitly requested.
 - Answer the exact question first, briefly. Put any depth under a heading "More".
 - Use the real technical term, and define it in plain words the first time.
